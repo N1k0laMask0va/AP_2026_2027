@@ -1,4 +1,5 @@
 import random
+import json
 
 class Vojak:
     def __init__(self, jmeno: str, hodnost: str, zdravi:int = 100, energie:int = 100):
@@ -24,6 +25,14 @@ class Vojak:
         if self.zdravi < 0:
             self.zdravi = 0
         return f"{self.hodnost} {self.jmeno} v bitvě utržil zranění {zraneni}%. (Zbývá {self.zdravi}% zdraví.)"
+    
+    def toDict(self):
+        return {
+            "jmeno": self.jmeno,
+            "hodnost": self.hodnost,
+            "zdravi": self.zdravi,
+            "energie": self.energie
+        }
     
 class Armada:
     def __init__(self, nazev: str):
@@ -60,7 +69,41 @@ class Armada:
             print(v.bitva())
             self.odstranpadle()
 
-#vojin = Vojak("Vojín z rodokmenu Tučních", "Vojín", 10, 100)
+    def ulozDoSouboru(self, nazevSouboru = "armada.json"):
+        datakulozeni = []
+        for v in self.vojaci:
+            datakulozeni.append(v.toDict())
+
+            #stary styl reseni -->
+            #soubor = open("armada.json","w")
+            #json.dump(datakulozeni, soubor)
+            #soubor.close()
+            
+            with open(nazevSouboru, mode="w", encoding="utf-8") as soubor:
+                json.dump(datakulozeni, soubor, ensure_ascii=False, indent=3)
+            print(f"Úspěšně uloženo do souboru {nazevSouboru}!")
+
+    def nacistZeSouboru(self, nazevSouboru = "armada.json"):
+        try:
+            with open(nazevSouboru, mode="r", encoding="utf-8") as soubor:
+                nactenaData = json.load(soubor)
+                self.vojaci = []
+
+                for datavojaka in nactenaData:
+                    novyVojak = Vojak(
+                        jmeno=datavojaka["jmeno"],
+                        hodnost=datavojaka["hodnost"],
+                        zdravi=datavojaka["zdravi"],
+                        energie=datavojaka["energie"]
+                    )
+                    self.vojaci.append(novyVojak)
+            print(f"Úspěšně načtená data ze souboru {nazevSouboru}!")
+            print(f"Načteno {len(self.vojaci)} vojáků!")
+            pass
+        except FileNotFoundError:
+            print(f"Chyba! Soubor {nazevSouboru} nenalezen! Zkáza světa už přichází!")
+
+#vojin = Vojak("Vojín z rodokmenu Tučních", "vojín", 10, 100)
 
 #print(vojin)
 #print(vojin.trenuj())
@@ -82,13 +125,15 @@ while True:
     print("3. Trénink vojáků")
     print("4. Hromadná bitva")
     print("5. Konec programu")
+    print("6. Ulož hru")
+    print("7. Načti ze souboru")
     
-    volba = input("Zadej číslo akce (1-5): ")
+    volba = input("Zadej číslo akce (1-7): ")
 
     match volba:
         case "1":
             jmeno = input("Zadej jméno vojáka: ")
-            armada.nabervojaka(Vojak(jmeno,"Vojín"))
+            armada.nabervojaka(Vojak(jmeno,"vojín"))
         case "2":
             armada.vypisarmadu()
         case "3":
@@ -103,5 +148,9 @@ while True:
         case "5":
             print("Velitel opouští základnu. Hra ukončena.")
             break
+        case "6":
+            armada.ulozDoSouboru()
+        case "7":
+            armada.nacistZeSouboru()
         case _:
             print("Neplatná volba. Zkus to znovu.")
